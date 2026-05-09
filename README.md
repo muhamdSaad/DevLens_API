@@ -4,7 +4,7 @@
 [![Express](https://img.shields.io/badge/Express-5.x-black.svg)](https://expressjs.com/)
 [![Made For](https://img.shields.io/badge/Made%20For-Dev%20Lens-orange.svg)](https://github.com/muhammadSaadXCII/Dev_Lens_App)
 
-A secure Node.js/Express backend that acts as a middleware layer between the [Dev Lens Flutter App](https://github.com/muhammadSaadXCII/Dev_Lens_App) and the GitHub AI model — keeping API keys safe on the server and out of the client.
+A secure Node.js/Express backend that acts as a middleware layer between the [DevLens Flutter App](https://github.com/muhammadSaadXCII/Dev_Lens_App) and the GitHub AI model — keeping API keys safe on the server and out of the client.
 
 ---
 
