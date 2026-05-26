@@ -1,70 +1,90 @@
 # DevLens API
 
-[![Node.js Version](https://img.shields.io/badge/Node.js-18%2B-green.svg)](https://nodejs.org/)
-[![Express](https://img.shields.io/badge/Express-5.x-black.svg)](https://expressjs.com/)
-[![Made For](https://img.shields.io/badge/Made%20For-Dev%20Lens-orange.svg)](https://github.com/muhammadSaadXCII/Dev_Lens_App)
+[![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Express](https://img.shields.io/badge/Express-5.x-000000?logo=express&logoColor=white)](https://expressjs.com/)
+[![GPT-4o Mini](https://img.shields.io/badge/AI-GPT--4o%20Mini-412991?logo=openai&logoColor=white)](https://github.com/marketplace/models)
+[![Rate Limited](https://img.shields.io/badge/Rate%20Limited-5%20req%2Fmin-red)](https://github.com/muhammadSaadXCII/DevLens_API)
+[![Made For](https://img.shields.io/badge/Powers-DevLens%20App-orange)](https://github.com/muhammadSaadXCII/DevLens_App)
 
-A secure Node.js/Express backend that acts as a middleware layer between the [DevLens Flutter App](https://github.com/muhammadSaadXCII/Dev_Lens_App) and the GitHub AI model — keeping API keys safe on the server and out of the client.
-
----
-
-## 🚀 Project Overview
-
-The Code Reviewer API is the backend powering **Dev Lens**. Instead of calling the AI model directly from the Flutter app (which would expose the token in the client), all requests are routed through this Express server. It uses the **GitHub AI Inference** endpoint with **GPT-4o Mini** to automatically detect the language, identify bugs, and return a better version of the submitted code — all formatted in clean Markdown.
-
-### ✨ Key Features
-
-- **Secure Token Handling:** `GITHUB_TOKEN` lives on the server — never exposed to the client.
-- **AI-Powered Code Review:** Uses `gpt-4o-mini` via GitHub's AI Inference endpoint.
-- **Auto Language Detection:** The AI detects the programming language automatically.
-- **Markdown Response:** Feedback is returned in clean, structured Markdown.
-- **CORS Enabled:** Configured to accept requests from the Flutter app.
+A lightweight Node.js/Express middleware that sits between the [DevLens Flutter app](https://github.com/muhammadSaadXCII/DevLens_App) and GitHub's AI Inference API — keeping the `GITHUB_TOKEN` on the server and completely out of the client.
 
 ---
 
-## 📋 Prerequisites
+## 🧠 How It Works
 
-Before you begin, ensure you have the following installed:
+```
+Flutter App  →  POST /api/review  →  Express Server  →  GitHub AI (GPT-4o Mini)
+                                            ↑
+                                   GITHUB_TOKEN lives here
+                                   (never reaches the client)
+```
 
-- [Node.js](https://nodejs.org/) (v18 or higher)
-- [npm](https://www.npmjs.com/) (comes with Node.js)
+The server receives raw code from the Flutter app, validates the input, checks the rate limit, then forwards the request to GPT-4o Mini with a structured Senior Engineer system prompt — returning feedback formatted in clean Markdown covering language detection, bugs, security risks, performance issues, and an improved version of the submitted code.
+
+---
+
+## ✨ Features
+
+- **Secure token handling** — `GITHUB_TOKEN` stored server-side via `.env`, never exposed to the client
+- **Rate limiting** — max 5 requests per IP per 60 seconds to prevent API key abuse
+- **Input validation** — rejects empty or invalid requests before they reach the AI endpoint
+- **GPT-4o Mini via GitHub AI Inference** — uses `@azure-rest/ai-inference` with `AzureKeyCredential`
+- **Structured AI prompt** — system prompt instructs the model to act as a Senior Software Engineer: detect language, identify issues, and return a better version of the code
+- **Markdown response** — AI feedback returned as clean, structured Markdown ready for rendering
+- **CORS enabled** — configured to accept cross-origin requests from the Flutter app
+
+---
+
+## 🛠️ Tech Stack
+
+| | Technology |
+|---|---|
+| Runtime | Node.js 18+ |
+| Framework | Express 5.x |
+| AI Client | @azure-rest/ai-inference |
+| AI Model | GPT-4o Mini via GitHub Models |
+| Auth | AzureKeyCredential (GITHUB_TOKEN) |
+| Rate Limiting | express-rate-limit |
+| Config | dotenv |
+| CORS | cors |
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- Node.js v18+
 - A GitHub Personal Access Token with access to [GitHub Models](https://github.com/marketplace/models)
 
----
+### Installation
 
-## 📦 Installation & Setup
+```bash
+# 1. Clone the repo
+git clone https://github.com/muhammadSaadXCII/DevLens_API.git
+cd DevLens_API
 
-1. **Clone the repository:**
+# 2. Install dependencies
+npm install
+```
 
-   ```bash
-   git clone https://github.com/muhammadSaadXCII/Dev_Lens_API.git
-   cd Dev_Lens_API
-   ```
+### Configuration
 
-2. **Install dependencies:**
+Create a `.env` file in the project root:
 
-   ```bash
-   npm install
-   ```
+```env
+PORT=8000
+GITHUB_TOKEN=your_github_token_here
+```
 
-3. **Set up environment variables:**
+> ⚠️ Never commit your `.env` file — it's already in `.gitignore`.
 
-   Create a `.env` file in the root of the project:
-
-   ```env
-   PORT=8000
-   GITHUB_TOKEN=your_github_token_here
-   ```
-
----
-
-## 🏃 Running the Server
+### Run the Server
 
 ```bash
 node server.js
+# Server running on Port 8000
 ```
-
-The server will start at `http://localhost:8000`.
 
 ---
 
@@ -75,23 +95,34 @@ The server will start at `http://localhost:8000`.
 Submits code for AI-powered review.
 
 **Request Body:**
-
 ```json
 {
   "code": "def add(a, b):\n  return a + b"
 }
 ```
 
-**Success Response — `201 Created`:**
-
+**Success — `201 Created`:**
 ```json
 {
-  "review": "## Code Review\n\n**Language Detected:** Python\n\n..."
+  "review": "## Code Review\n\n**Language Detected:** Python\n\n### Issues Found\n..."
 }
 ```
 
-**Error Response — `500 Internal Server Error`:**
+**Bad Request — `400`:**
+```json
+{
+  "message": "No code provided."
+}
+```
 
+**Rate Limited — `429 Too Many Requests`:**
+```json
+{
+  "message": "Too many requests. Try again in 60 seconds."
+}
+```
+
+**Error — `500 Internal Server Error`:**
 ```json
 {
   "message": "Internal Server Error",
@@ -104,10 +135,28 @@ Submits code for AI-powered review.
 ## 📂 Project Structure
 
 ```
-Dev_Lens_API/
-├── server.js          # Main Express server & API logic
-├── package.json       # Project metadata & dependencies
+DevLens_API/
+├── server.js          # Express server, rate limiter, input validation, AI route
+├── package.json       # Dependencies and metadata
 ├── package-lock.json  # Dependency lock file
-├── .gitignore         # Ignores node_modules, .env, etc.
+├── .gitignore         # Excludes node_modules and .env
 └── .env               # Environment variables (not committed)
 ```
+
+---
+
+## 🔐 Security Notes
+
+- The `GITHUB_TOKEN` is loaded from `.env` at runtime and passed via `AzureKeyCredential` — it never appears in any response or log
+- Rate limiting is enforced on `/api/review` — max 5 requests per IP per 60 seconds to prevent API key abuse
+- Input validation rejects empty or invalid requests before they reach the AI endpoint
+- CORS is enabled globally — for production, restrict allowed origins to your Flutter app's domain
+
+---
+
+## 🔗 Related
+
+| Repo | Description |
+|------|-------------|
+| [DevLens_App](https://github.com/muhammadSaadXCII/DevLens_App) | Flutter frontend — clean architecture, Riverpod, split-panel UI |
+| [DevLens_API](https://github.com/muhammadSaadXCII/DevLens_API) | This repo — Node.js/Express backend |
