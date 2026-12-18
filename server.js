@@ -58,9 +58,9 @@ app.get('/', (req, res) => res.send('Code reviewer API is running'));
 
 app.post('/api/review', async (req, res) => {
     try {
-        const { code } = req.body || {};
+        const { code } = req.body;
 
-        if (!code || typeof code !== 'string' || code.trim().length === 0) {
+        if (!code) {
             return res.status(400).json({ message: 'No code provided.' });
         }
 
